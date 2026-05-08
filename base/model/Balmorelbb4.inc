@@ -637,13 +637,7 @@ $ifi not %TransInvest%==yes IYHASANNUITYX(IYALIAS,Y)= 0;
 
 $ifi not %TechInvest%==yes $goto NO_TECH_INVESTMENTS
 **GENERATION
-LOOP(IGKFIND,
-  LOOP(IYALIAS,
-    LOOP(Y$(ORD(Y) EQ ORD(IYALIAS)),
-      IINVYEARG_LEFT(IYALIAS,Y,IGKFIND)=GDATA(IGKFIND,'GDLIFETIME');
-    );
-  );
-);
+IINVYEARG_LEFT(IYALIAS,Y,IGKFIND)$(ORD(Y) EQ ORD(IYALIAS))=GDATA(IGKFIND,'GDLIFETIME');
 
 LOOP(IGKFIND,
   LOOP(IYALIAS,
@@ -684,11 +678,7 @@ $label NO_TECH_INVESTMENTS
 
 $ifi not %TransInvest%==yes $goto NO_TRANS_INVESTMENTS
 ** TRANSMISSION LINES
-LOOP(IYALIAS,
-  LOOP(Y$(ORD(Y) EQ ORD(IYALIAS)),
-    IINVYEARX_LEFT(IYALIAS,Y)=LIFETIME_X;
-  );
-);
+IINVYEARX_LEFT(IYALIAS,Y)$(ORD(Y) EQ ORD(IYALIAS))=LIFETIME_X;
 
 LOOP(IYALIAS,
   ILOOPBREAK=0;
@@ -765,13 +755,10 @@ PARAMETER   IM_CO2RE(G) "CO2 emission coefficient for fuel, renewable part (kg/G
 PARAMETER   IM_SO2(G)   "SO2 emission coefficient for fuel (kg/GJ)";
 PARAMETER   IM_N2O(G)   "NO2 emission coefficient for fuel (kg/GJ)";
 
-LOOP(FFF, !! TODO: Check forbedringen af kode som givet p\E5 SONYstick
-  IM_CO2(G)$IGF(G,FFF)   = FDATA(FFF,'FDCO2')*(1 - FDATA(FFF,'FDRE'));
-  IM_CO2RE(G)$IGF(G,FFF) = FDATA(FFF,'FDCO2')*FDATA(FFF,'FDRE');
-  IM_SO2(G)$IGF(G,FFF)   = FDATA(FFF,'FDSO2')$(GDATA(G,'GDDESO2') EQ 0) +
-      (FDATA(FFF,'FDSO2')*(1-GDATA(G,'GDDESO2')))$(GDATA(G,'GDDESO2') GT 0);
-  IM_N2O(G)$IGF(G,FFF)   = FDATA(FFF,'FDN2O');
-);
+IM_CO2(G)=SUM(FFF$IGF(G,FFF),FDATA(FFF,'FDCO2')*(1 - FDATA(FFF,'FDRE')));
+IM_CO2RE(G)=SUM(FFF$IGF(G,FFF),FDATA(FFF,'FDCO2')*FDATA(FFF,'FDRE'));
+IM_SO2(G)=SUM(FFF$IGF(G,FFF),FDATA(FFF,'FDSO2')$(GDATA(G,'GDDESO2') EQ 0) + (FDATA(FFF,'FDSO2')*(1-GDATA(G,'GDDESO2')))$(GDATA(G,'GDDESO2') GT 0));
+IM_N2O(G)=SUM(FFF$IGF(G,FFF),FDATA(FFF,'FDN2O'));
 
 * Further declarations relative to variations:
 * Parameters holding the total weight in the (arbitrary) units of the weights
@@ -935,14 +922,10 @@ IAGKN(IA,G) = AGKN(IA,G);
 IAGKN(IA,IGKKNOWN) = NO;
 
 * Fuel limitations: No new capacity nor new generation if zero fuel potential.
-LOOP((FFF,G)$IGF(G,FFF),
-  LOOP(C$FKPOT(C,FFF), !! Default convention on FKPOT: 0 implies no restriction, 'EPS' implies zero MW.
-    LOOP(IA$ICA(C,IA), IF((FKPOT(C,FFF) EQ 0), IAGKN(IA,G) = NO;); )); !! Because it is EPS
-  LOOP(IR$FKPOT(IR,FFF),
-    LOOP(IA$RRRAAA(IR,IA), IF((FKPOT(IR,FFF) EQ 0), IAGKN(IA,G) = NO;); )); !! Because it is EPS
-  LOOP(IA$FKPOT(IA,FFF),
-    IF((FKPOT(IA,FFF) EQ 0), IAGKN(IA,G) = NO;); ); !! Because it is EPS
-);
+* Default convention on FKPOT: 0 implies no restriction, 'EPS' implies zero MW.
+IAGKN(IA,G)$SUM((FFF,C)$(IGF(G,FFF) AND (FKPOT(C,FFF) EQ 0) AND ICA(C,IA)),1)=NO;  !! Because it is EPS
+IAGKN(IA,G)$SUM((FFF,IR)$(IGF(G,FFF) AND (FKPOT(IR,FFF) EQ 0) AND RRRAAA(IR,IA)),1)=NO; !! Because it is EPS
+IAGKN(IA,G)$SUM(FFF$(IGF(G,FFF) AND (FKPOT(IA,FFF) EQ 0)),1)=NO; !! Because it is EPS
 
 IAGKNY(Y,IA,G) = IAGKN(IA,G);
 IAGKNY(Y,IA,G)$(YVALUE(Y) LT GDATA(G,'GDFROMYEAR') OR (YVALUE(Y) GT GDATA(G,'GDLASTYEAR')) AND (GDATA(G,'GDLASTYEAR') GT 0) OR (YVALUE(Y) LT GINVESTSTART))=NO;
@@ -1087,7 +1070,7 @@ FUELPRICE(YYY,AAA,FFF)$(NOT(Y(YYY)))=0;
 * The other, given as DISCOUNTRATE, represents society's perception of how future years' costs and benefits shall be evaluated today.
 * IDISCOUNTFACTOR gives the relative weight of years.
 PARAMETER IDISCOUNTFACTOR(Y) "Discount factor for weighting future years relative to the first year in Y (~)";
-LOOP(Y$(ORD(Y) EQ 1),ISCALAR1 =  YVALUE(Y));
+ISCALAR1 = SUM(Y$(ORD(Y) EQ 1),YVALUE(Y));
 IDISCOUNTFACTOR(Y)$Y(Y) = power((DISCOUNTRATE+1),(ISCALAR1-YVALUE(Y)));
 
 
@@ -2858,5 +2841,4 @@ $label  result_export
 DISPLAY INFODISPLAY , "For BB4: see at the end of the logfile: <case>/logerror/logfile.out." ;
 *----- End of file:------------------------------------------------------------
 $label endoffile
-
 
