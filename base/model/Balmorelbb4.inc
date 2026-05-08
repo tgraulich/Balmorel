@@ -757,7 +757,10 @@ PARAMETER   IM_N2O(G)   "NO2 emission coefficient for fuel (kg/GJ)";
 
 IM_CO2(G)=SUM(FFF$IGF(G,FFF),FDATA(FFF,'FDCO2')*(1 - FDATA(FFF,'FDRE')));
 IM_CO2RE(G)=SUM(FFF$IGF(G,FFF),FDATA(FFF,'FDCO2')*FDATA(FFF,'FDRE'));
-IM_SO2(G)=SUM(FFF$IGF(G,FFF),FDATA(FFF,'FDSO2')$(GDATA(G,'GDDESO2') EQ 0) + (FDATA(FFF,'FDSO2')*(1-GDATA(G,'GDDESO2')))$(GDATA(G,'GDDESO2') GT 0));
+IM_SO2(G)=SUM(FFF$IGF(G,FFF),
+  FDATA(FFF,'FDSO2')$(GDATA(G,'GDDESO2') EQ 0)
+  + (FDATA(FFF,'FDSO2')*(1-GDATA(G,'GDDESO2')))$(GDATA(G,'GDDESO2') GT 0)
+);
 IM_N2O(G)=SUM(FFF$IGF(G,FFF),FDATA(FFF,'FDN2O'));
 
 * Further declarations relative to variations:
@@ -2841,4 +2844,3 @@ $label  result_export
 DISPLAY INFODISPLAY , "For BB4: see at the end of the logfile: <case>/logerror/logfile.out." ;
 *----- End of file:------------------------------------------------------------
 $label endoffile
-
